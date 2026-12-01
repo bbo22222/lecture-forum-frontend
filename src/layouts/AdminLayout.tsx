@@ -1,14 +1,12 @@
 import styled from "styled-components";
 import { Outlet } from "react-router";
-
+import AdminAside from "../components/layout/admin/AdminAside.tsx";
 
 const AdminContainer = styled.div`
     display: flex;
     min-height: 100dvh;
     background-color: ${props => props.theme.color.background.default};
 `;
-
-
 
 const AdminMain = styled.main`
     flex: 1;
@@ -22,11 +20,10 @@ const AdminContentInner = styled.div`
     width: 100%;
 `;
 
-
 function AdminLayout() {
     return (
         <AdminContainer>
-           <Adminaside/>
+            <AdminAside />
             <AdminMain>
                 <AdminContentInner>
                     <Outlet />
