@@ -2,7 +2,7 @@ import styled from "styled-components";
 
 const FooterContainer = styled.footer`
     background-color: ${props => props.theme.color.background.paper};
-    border-top: ${props => props.theme.color.divider};
+    border-top: 1px solid ${props => props.theme.color.divider};
     height: 50px;
     display: flex;
     justify-content: center;

@@ -1,4 +1,3 @@
-import styled from "styled-components";
 import InputGroup from "../../../components/common/input/InputGroup.tsx";
 import { useForm } from "react-hook-form";
 import { type CreateUserInputType, createUserSchema } from "../../../schemas/auth/signUpSchema.ts";
@@ -6,57 +5,25 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import SelectGroup, { type OptionType } from "../../../components/common/select/SelectGroup.tsx";
 import { GenderType } from "../../../types/user.type.ts";
 import Button from "../../../components/common/button/Button.tsx";
-import {useNavigate} from "react-router";
-
-const AuthContainer = styled.div`
-    display: flex;
-    justify-content: center;
-    align-items: center;
-`;
-
-const AuthFormCard = styled.form`
-    width: 100%;
-    max-width: 480px;
-    background-color: ${props => props.theme.color.background.paper};
-    border-radius: 16px;
-    border: 1px solid ${props => props.theme.color.divider};
-    padding: 40px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-`;
-
-const AuthTitle = styled.h1`
-    font-size: 28px;
-    font-weight: 800;
-    color: ${props => props.theme.color.primary};
-    text-align: center;
-    margin-bottom: -15px;
-`;
-
-const AuthSubTitle = styled.h6`
-    font-size: 15px;
-    color: ${props => props.theme.color.text.disabled};
-    text-align: center;
-    margin-bottom: 32px;
-`;
-
-const AuthRootErrorMessage = styled.p`
-    font-size: 14px;
-    text-align: center;
-    color: ${props => props.theme.color.error};
-    font-weight: 500;
-    margin-bottom: 50px;
-`;
+import { useNavigate } from "react-router";
+import axiosInstance from "../../../api/axiosInstance.ts";
+import * as axios from "axios";
+import {
+    AuthContainer,
+    AuthFormCard,
+    AuthRootErrorMessage,
+    AuthSubTitle,
+    AuthTitle,
+} from "../../../styles/AuthStyles.tsx";
 
 function SignUpPage() {
     const navigate = useNavigate();
 
-    //register : input에 react-hook-form 의 기능들을 등록할 때 사용할 수 있는 기능
-    //handleSubmit :  전송할 때 사용할 수 있는 기능(검증 후 전송하는 기능을 제공)
-    //setError : 에러 메세지 내용을 우리가 수동으로 입력하고 싶을 때 사용
+    // register : input에 react-hook-form의 기능들을 등록할 때 사용할 수 있는 기능
+    // handleSubmit : 전송할 때 사용할 수 있는 기능 (모든 값에 대해 검증 후 전송하는 기능을 제공)
+    // setError : 에러 메세지 내용을 우리가 수동으로 입력하고 싶을 때 사용
     // formState 중 errors : 에러 메세지 자체를 저장하고 있는 저장소 => root, 우리가 제공한 항목들
-    //           중 isSubmitting : 전송 중임을 표현하는 boolean 변수( 전송 중은 true, 아닐 땐 false)
+    //           중 isSubmitting : 전송 중임을 표현하는 boolean 변수 (전송 중은 true, 아닐 땐 false)
     const {
         register,
         handleSubmit,
@@ -72,65 +39,45 @@ function SignUpPage() {
         { text: "여자", value: GenderType.FEMALE },
     ];
 
-    const onSubmit = async (input:CreateUserInputType) => {
-        //입력된 정보(input)을 가지고 백엔드에게 요청
-        //앞으로 fetch 를 사용하지 않을 것임. axios 패키지를 이용할 것임
-
-        // 전송을 하고 그에 대해 성공하면 어떤 일을 하겠다를 try 안에 작성할 것임
-        try{
+    const onSubmit = async (input: CreateUserInputType) => {
+        try {
             // 전송에 대한 내용을 기재하면 되는데, 그대로 데이터를 전달할 것인가?
-            //프론트엔드에서"만' 필요한 confirmPassword 항목이 있으니, 이것을 제외하고 전송
+            // 프론트엔드에서'만' 필요한 confirmPassword 항목이 있으니, 이것을 제외하고 전송
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { confirmPassword, ...submitData } = input;
 
-            //fetch(URL)만 보냈었으나 이제는 사용자가 입력한 내용을 담아 함께 보내줘야 함=> 사용자가 적은 내용은 HTTP 메세지 중 body
-            // fetch(주소, 옵션) => 주소는 필수값, 옵션은 선택값
-            //옵션자리에는 객체 { method, header, body}
-            const response = await fetch("http://localhost:8000/user/create",{
-                method: "POST",
-                headers:{
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(submitData), // 객체를 그대로 body 에 담아서 보낼 수 없고, JSON.stringify()를 통해 JSON 형식의 string으로 변환
-            });
+            // fetch()로 통신하면, 백엔드가 전달해주는 response가 존재하기만 하면 성공으로 판단하지만,
+            // axios로 통신을 하면, 백엔드가 2xx대 성공 코드를 전달해주어야만 성공으로 판단함
+            // 이외의 실패는 catch로 처리해줘야 함
+            await axiosInstance.post("/user/create", submitData);
 
-            //fetch 는 백엔드가 400대나 500대로 오류임을 표시해도,
-            //"성공"으로 생각함 ->어쨌든 응답을 받았기 때문에
+            // 성공을 했을 때 백엔드가 전달해준 내용은 response.data에 객체 상태로 존재함
+            // (axios는 파싱(가공)을 자동으로 해줌)
 
-            // 백엔드에서 보내준 응답(string)을 JSON으로 파싱함
-            const result = await response.json();
+            alert("회원가입이 완료되었습니다. 로그인을 진행해주세요.");
+            navigate("/auth/signin");
+        } catch (error) {
+            // 기본 에러메세지를 미리 마련
+            let errorMessage = "회원가입 중 오류가 발생했습니다.";
 
-            if(!result.ok){
-                //에러를 일으키는 명령
-                throw new Error(result.message|| "회원가입 중 오류가 발생했습니다.");
+            // 지금 catch 된 error가 axios의 에러인지 판별
+            if (axios.isAxiosError(error)) {
+                // axios에서 발생된 에러라면, 백엔드에서 제공한 내용이 error.response.data.message 에 존재
+                // 백엔드에서 전달해준 내용을 errorMessage에 저장
+                errorMessage = error.response?.data?.message || errorMessage;
+            } else if (error instanceof Error) {
+                // axios에서 발생된 에러가 아닌, 자바스크립트 표준 에러라면
+                // error.message에 담긴 에러 내용을 errorMessage에 저장
+                errorMessage = error.message;
             }
-             alert("회원가입이 완료되었습니다. 로그인을 진행해주세요.")
-             navigate("/auth/signin")
-        }catch(error){
-            if(error instanceof Error) {
-                const errorMessage = error.message;
-                if (errorMessage === "이미 사용 중인 아이디입니다.") {
-                    setError("username", { message: errorMessage });
-                    return;
-                } else if (errorMessage === "이미 사용 중인 이메일입니다.") {
-                    setError("email", { message: errorMessage });
-                    return;
-                } else if (errorMessage === "이미 사용 중인 닉네임입니다.") {
-                    setError("nickname", { message: errorMessage });
-                    return;
-                } else {
-                    setError("root", { message: errorMessage });
-                    return;
-                }
-            }
-            setError("root",{message:"회원가입이 실패했습니다. 다시 시도해주세요."})
+
+            setError("root", { message: errorMessage });
         }
     };
 
-
     return (
-        <AuthContainer onSubmit={handleSubmit(onSubmit)}>
-            <AuthFormCard>
+        <AuthContainer>
+            <AuthFormCard onSubmit={handleSubmit(onSubmit)}>
                 <AuthTitle>회원가입</AuthTitle>
                 <AuthSubTitle>토론대난투에 오신 것을 환영합니다!</AuthSubTitle>
                 <InputGroup
